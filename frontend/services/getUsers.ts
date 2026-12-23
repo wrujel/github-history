@@ -1,5 +1,6 @@
 import { toast } from "react-hot-toast";
-import { serverUrl, fetchMode, userUrl, headers } from "../utils/constants";
+import { serverUrl, fetchMode, userUrl } from "../utils/constants";
+import { RateLimitError, fetchGithub } from "./github";
 
 interface IParams {
   user: string;
@@ -22,13 +23,11 @@ export default async function getUser(params: IParams): Promise<IUser> {
     const { user } = params;
 
     if (fetchMode === "client") {
-      const rawData = await fetch(`${userUrl}/${user}`, headers);
-      const data = await rawData.json();
-      userData = {
+      userData = await fetchGithub(`${userUrl}/${user}`, (data) => ({
         name: data.name,
         avatar_url: data.avatar_url,
         html_url: data.html_url,
-      };
+      }));
     } else {
       const response = await fetch(`${serverUrl}/api/users`, {
         method: "POST",
@@ -40,6 +39,7 @@ export default async function getUser(params: IParams): Promise<IUser> {
 
     return userData;
   } catch (error: any) {
+    if (error instanceof RateLimitError) throw error;
     toast.error("No user found");
     return userData;
   }

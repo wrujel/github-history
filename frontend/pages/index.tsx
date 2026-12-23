@@ -1,6 +1,6 @@
 import type { NextPage } from "next";
 import Head from "next/head";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import styles from "../styles/Home.module.css";
 import Loader from "../components/Loader";
@@ -13,7 +13,8 @@ import Dropdown from "../components/inputs/Dropdown";
 import Commit from "../components/Commit";
 import debounce from "just-debounce-it";
 import useData from "../hooks/useData";
-import { Toaster } from "react-hot-toast";
+import { toast, Toaster } from "react-hot-toast";
+import { RateLimitError } from "../services/github";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -35,9 +36,23 @@ const fadeUp = {
 };
 
 const Home: NextPage = () => {
-  const { user, setUser, validateUser, getUserData, loadUser } = useUser();
+  // Set while GitHub is refusing requests for its limit. "No commits found"
+  // would blame the repository, so this takes its place.
+  const [limitMessage, setLimitMessage] = useState("");
+  const onError = useCallback((error: Error) => {
+    if (!(error instanceof RateLimitError)) {
+      toast.error(error.message);
+      return;
+    }
+    // One id: a page load asks for three lists, and all three are refused
+    toast.error(error.message, { id: "github-limit" });
+    setLimitMessage(error.message);
+  }, []);
+
+  const { user, setUser, validateUser, getUserData, loadUser } =
+    useUser(onError);
   const { getUserRepos, repo, setRepo, repos, setRepos, loadRepo } =
-    useRepos(user);
+    useRepos(onError);
   const {
     getRepoBranches,
     branch,
@@ -45,12 +60,9 @@ const Home: NextPage = () => {
     branches,
     setBranches,
     loadBranch,
-  } = useBranches(user, repo);
-  const { getBranchCommits, commits, setCommits, loadCommit } = useCommits(
-    user,
-    repo,
-    branch,
-  );
+  } = useBranches(onError);
+  const { getBranchCommits, commits, setCommits, loadCommit } =
+    useCommits(onError);
   const { getDataCommits, loadData } = useData({
     setUser,
     setRepo,
@@ -58,6 +70,7 @@ const Home: NextPage = () => {
     setBranch,
     setBranches,
     setCommits,
+    onError,
   });
 
   // Use the useEffect hook to set some default values for the user, repo, and branch
@@ -76,9 +89,17 @@ const Home: NextPage = () => {
     () =>
       debounce(async (user: string) => {
         if (!validateUser(user)) return;
+        setLimitMessage("");
         const foundUser = await getUserData(user);
         if (foundUser) {
           const resRepo = await getUserRepos(user);
+          // Refused, or a user with no repositories: nothing more to ask for
+          if (!resRepo) {
+            setBranches([]);
+            setBranch("");
+            setCommits([]);
+            return;
+          }
           const resBranch = await getRepoBranches(user, resRepo);
           getBranchCommits(user, resRepo, resBranch);
         } else {
@@ -110,6 +131,7 @@ const Home: NextPage = () => {
   // getRepoBranches and getBranchCommits functions to update
   const onChangeRepo = async (newOption: string) => {
     setRepo(newOption);
+    setLimitMessage("");
     setScrollToken((t) => t + 1);
     const res = await getRepoBranches(user, newOption);
     getBranchCommits(user, newOption, res);
@@ -120,6 +142,7 @@ const Home: NextPage = () => {
   // getBranchCommits function to update the commits
   const onChangeBranch = (newOption: string) => {
     setBranch(newOption);
+    setLimitMessage("");
     setScrollToken((t) => t + 1);
     getBranchCommits(user, repo, newOption);
   };
@@ -244,6 +267,7 @@ const Home: NextPage = () => {
                 loadUser || loadCommit || loadRepo || loadBranch || loadData
               }
               scrollToken={scrollToken}
+              emptyMessage={limitMessage || "No commits found"}
             />
           )}
         </main>

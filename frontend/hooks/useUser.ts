@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import getUser from "../services/getUsers";
 
-const useUser = () => {
+const useUser = (onError: (error: Error) => void) => {
   const [user, setUser] = useState("");
   const [loadUser, setLoadUser] = useState(false);
   const previousUser = useRef(user);
@@ -40,7 +40,7 @@ const useUser = () => {
       }
       return true;
     } catch (error: any) {
-      toast.error(error.message);
+      onError(error);
       return false;
     } finally {
       setLoadUser(false);

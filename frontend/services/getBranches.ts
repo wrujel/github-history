@@ -1,5 +1,6 @@
 import { toast } from "react-hot-toast";
-import { serverUrl, fetchMode, reposUrl, headers } from "../utils/constants";
+import { serverUrl, fetchMode, reposUrl } from "../utils/constants";
+import { RateLimitError, fetchGithub } from "./github";
 
 interface IParams {
   user: string;
@@ -18,12 +19,10 @@ export default async function getBranches(params: IParams) {
     let branches = [];
 
     if (fetchMode === "client") {
-      const rawData = await fetch(
+      branches = await fetchGithub(
         `${reposUrl}/${user}/${repo}/branches`,
-        headers,
+        (data) => data.map((x: any) => x.name),
       );
-      const data = await rawData.json();
-      branches = data.map((x: any) => x.name);
     } else {
       const response = await fetch(`${serverUrl}/api/branches`, {
         method: "POST",
@@ -36,6 +35,7 @@ export default async function getBranches(params: IParams) {
 
     return branches;
   } catch (error: any) {
+    if (error instanceof RateLimitError) throw error;
     toast.error("No branches found");
     return [];
   }

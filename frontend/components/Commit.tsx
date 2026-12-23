@@ -8,6 +8,8 @@ interface CommitProps {
   commits: any[];
   loadCommit: boolean;
   scrollToken: number;
+  /** Shown in place of the timeline when there are no commits */
+  emptyMessage: string;
 }
 
 // Module scope so it survives the remounts caused by repo/branch changes
@@ -19,6 +21,7 @@ const Commit: React.FC<CommitProps> = ({
   commits,
   loadCommit,
   scrollToken,
+  emptyMessage,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -147,7 +150,7 @@ const Commit: React.FC<CommitProps> = ({
               </ol>
             </div>
           ) : (
-            <p className={styles.noCommits}>No commits found</p>
+            <p className={styles.noCommits}>{emptyMessage}</p>
           )}
         </div>
       ) : null}

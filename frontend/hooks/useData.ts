@@ -9,6 +9,7 @@ interface IParamsData {
   setBranch: Dispatch<SetStateAction<string>>;
   setBranches: Dispatch<SetStateAction<never[]>>;
   setCommits: Dispatch<SetStateAction<never[]>>;
+  onError: (error: Error) => void;
 }
 
 const useData = (params: IParamsData) => {
@@ -20,8 +21,15 @@ const useData = (params: IParamsData) => {
   // Note: it's intentionally simple; it blocks concurrent starts but still
   // allows future calls after the first finishes.
   let dataCommitsInProgress = (useData as any)._inProgress || false;
-  const { setUser, setRepo, setRepos, setBranch, setBranches, setCommits } =
-    params;
+  const {
+    setUser,
+    setRepo,
+    setRepos,
+    setBranch,
+    setBranches,
+    setCommits,
+    onError,
+  } = params;
 
   // Get data from the services
   const getDataCommits = async (user: string, repo: string, branch: string) => {
@@ -38,10 +46,6 @@ const useData = (params: IParamsData) => {
         branch: branch,
       });
 
-      setUser(user);
-      setRepo(repo);
-      setBranch(branch);
-
       if (!response) {
         toast.error("No data found");
         return;
@@ -51,8 +55,12 @@ const useData = (params: IParamsData) => {
       setBranches(response.branches);
       setCommits(response.commits);
     } catch (error: any) {
-      toast.error(error.message);
+      onError(error);
     } finally {
+      // Name what was asked for, even when GitHub refused it
+      setUser(user);
+      setRepo(repo);
+      setBranch(branch);
       // clear loading flags
       setLoadData(false);
       dataCommitsInProgress = false;

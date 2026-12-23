@@ -1,5 +1,6 @@
 import { toast } from "react-hot-toast";
-import { serverUrl, fetchMode, userUrl, headers } from "../utils/constants";
+import { serverUrl, fetchMode, userUrl } from "../utils/constants";
+import { RateLimitError, fetchGithub } from "./github";
 
 interface IReposParams {
   user: string;
@@ -16,9 +17,9 @@ export default async function getRepos(params: IReposParams) {
     let repos = [];
 
     if (fetchMode === "client") {
-      const rawData = await fetch(`${userUrl}/${user}/repos`, headers);
-      const data = await rawData.json();
-      repos = data.map((x: any) => x.name);
+      repos = await fetchGithub(`${userUrl}/${user}/repos`, (data) =>
+        data.map((x: any) => x.name),
+      );
     } else {
       const response = await fetch(`${serverUrl}/api/repos`, {
         method: "POST",
@@ -33,6 +34,7 @@ export default async function getRepos(params: IReposParams) {
 
     return repos;
   } catch (error: any) {
+    if (error instanceof RateLimitError) throw error;
     toast.error("No repositories found");
     return [];
   }

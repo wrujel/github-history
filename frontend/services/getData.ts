@@ -1,5 +1,6 @@
 import { toast } from "react-hot-toast";
-import { serverUrl, userUrl, fetchMode, headers } from "../utils/constants";
+import { serverUrl, fetchMode } from "../utils/constants";
+import { RateLimitError } from "./github";
 import getRepos from "./getRepos";
 import getBranches from "./getBranches";
 import getCommits from "./getCommits";
@@ -46,6 +47,7 @@ export default async function getData(params: IParams): Promise<IData> {
       data = await response.json();
     }
   } catch (error: any) {
+    if (error instanceof RateLimitError) throw error;
     toast.error("No data found");
   }
   return data;

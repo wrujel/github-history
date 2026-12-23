@@ -1,5 +1,6 @@
 import { toast } from "react-hot-toast";
-import { serverUrl, fetchMode, reposUrl, headers } from "../utils/constants";
+import { serverUrl, fetchMode, reposUrl } from "../utils/constants";
+import { RateLimitError, fetchGithub } from "./github";
 
 interface IParams {
   user: string;
@@ -20,29 +21,28 @@ export default async function getCommits(params: IParams) {
     let commits = [];
 
     if (fetchMode === "client") {
-      const rawData = await fetch(
+      commits = await fetchGithub(
         `${reposUrl}/${user}/${repo}/commits?sha=${branch}`,
-        headers,
+        (data) =>
+          data.map((x: any) => {
+            const commitsData = {
+              sha: x["sha"].slice(0, 7),
+              html_url: x["html_url"],
+              date: x["commit"].author.date,
+              message: x["commit"].message,
+            };
+            if (x["author"] !== null) {
+              return {
+                ...commitsData,
+                author: x["author"].login,
+                avatar_url: x["author"].avatar_url,
+                author_url: x["author"].html_url,
+              };
+            } else {
+              return commitsData;
+            }
+          }),
       );
-      const data = await rawData.json();
-      commits = data.map((x: any) => {
-        const commitsData = {
-          sha: x["sha"].slice(0, 7),
-          html_url: x["html_url"],
-          date: x["commit"].author.date,
-          message: x["commit"].message,
-        };
-        if (x["author"] !== null) {
-          return {
-            ...commitsData,
-            author: x["author"].login,
-            avatar_url: x["author"].avatar_url,
-            author_url: x["author"].html_url,
-          };
-        } else {
-          return commitsData;
-        }
-      });
     } else {
       const response = await fetch(`${serverUrl}/api/commits`, {
         method: "POST",
@@ -57,6 +57,7 @@ export default async function getCommits(params: IParams) {
 
     return commits;
   } catch (error: any) {
+    if (error instanceof RateLimitError) throw error;
     toast.error("No commits found");
     return [];
   }
