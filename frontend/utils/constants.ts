@@ -1,5 +1,7 @@
 export const userUrl = "https://api.github.com/users";
 export const reposUrl = "https://api.github.com/repos";
+// The most GitHub gives in one answer; it gives 30 unless asked
+export const perPage = "per_page=100";
 export const headers = {
   headers: {
     "content-type": "application/json;charset=UTF-8",

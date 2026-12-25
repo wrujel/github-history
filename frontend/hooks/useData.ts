@@ -13,7 +13,8 @@ interface IParamsData {
 }
 
 const useData = (params: IParamsData) => {
-  const [loadData, setLoadData] = useState(false);
+  // Loading from the first paint, or it would say that there is nothing to show
+  const [loadData, setLoadData] = useState(true);
 
   // module-level lock to avoid duplicate calls across React strict-mode double mounts
   // (keeps state across component mount/unmount within the same session)
@@ -33,12 +34,16 @@ const useData = (params: IParamsData) => {
 
   // Get data from the services
   const getDataCommits = async (user: string, repo: string, branch: string) => {
-    if (loadData || dataCommitsInProgress) return;
+    if (dataCommitsInProgress) return;
     try {
       // mark module-level lock and local loading state
       (useData as any)._inProgress = true;
       dataCommitsInProgress = true;
       setLoadData(true);
+      // Name what is being asked for, even if GitHub then refuses it
+      setUser(user);
+      setRepo(repo);
+      setBranch(branch);
 
       const response = await getData({
         user: user,
@@ -57,10 +62,6 @@ const useData = (params: IParamsData) => {
     } catch (error: any) {
       onError(error);
     } finally {
-      // Name what was asked for, even when GitHub refused it
-      setUser(user);
-      setRepo(repo);
-      setBranch(branch);
       // clear loading flags
       setLoadData(false);
       dataCommitsInProgress = false;

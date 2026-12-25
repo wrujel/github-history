@@ -1,5 +1,5 @@
 import { toast } from "react-hot-toast";
-import { serverUrl, fetchMode, reposUrl } from "../utils/constants";
+import { serverUrl, fetchMode, perPage, reposUrl } from "../utils/constants";
 import { RateLimitError, fetchGithub } from "./github";
 
 interface IParams {
@@ -11,7 +11,7 @@ interface IParams {
  * Function that fetch branches data from server
  * @param user github username
  * @param repo github repository
- * @returns an array with all branches of a repository
+ * @returns an array with the branches of a repository, 100 at most
  */
 export default async function getBranches(params: IParams) {
   try {
@@ -20,7 +20,7 @@ export default async function getBranches(params: IParams) {
 
     if (fetchMode === "client") {
       branches = await fetchGithub(
-        `${reposUrl}/${user}/${repo}/branches`,
+        `${reposUrl}/${user}/${repo}/branches?${perPage}`,
         (data) => data.map((x: any) => x.name),
       );
     } else {

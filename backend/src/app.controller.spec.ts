@@ -66,7 +66,7 @@ const COMMITS = [
 function payloadFor(url: string): unknown {
   if (url.includes('/branches')) return BRANCHES;
   if (url.includes('/commits')) return COMMITS;
-  if (url.endsWith('/repos')) return REPOS;
+  if (url.includes('/repos?')) return REPOS;
   return USER;
 }
 
@@ -136,12 +136,26 @@ describe('AppController', () => {
       expect(res.repos).toEqual(['github-history', 'makeitevent']);
       expect(res.info).toBe('succeed');
     });
+
+    it('asks for 100 of them, where GitHub gives 30 by default', async () => {
+      await appController.getRepoData('wrujel');
+      expect(requested).toEqual([
+        'https://api.github.com/users/wrujel/repos?per_page=100',
+      ]);
+    });
   });
 
   describe('api/branches', () => {
     it('should contain branche main', async () => {
       const res = await appController.getBranchData('wrujel', 'github-history');
       expect(res.branches).toContain('main');
+    });
+
+    it('asks for 100 of them, where GitHub gives 30 by default', async () => {
+      await appController.getBranchData('wrujel', 'github-history');
+      expect(requested).toEqual([
+        'https://api.github.com/repos/wrujel/github-history/branches?per_page=100',
+      ]);
     });
 
     it('fails cleanly when a parameter is missing', async () => {

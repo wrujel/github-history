@@ -4,33 +4,41 @@ import styles from "../../styles/Input.module.css";
 interface InputProps {
   id: string;
   label: string;
-  disabled?: boolean;
+  placeholder: string;
+  loading: boolean;
   user: string;
-  setUser: (user: string) => void;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onSubmit: () => void;
 }
 
 const Input: React.FC<InputProps> = ({
   id,
   label,
-  disabled = false,
+  placeholder,
+  loading,
   user,
   onChange,
+  onSubmit,
 }) => {
   return (
-    <div className="w-full px-3 mb-6 md:mb-0">
-      <label className={`block uppercase ${styles.label}`}>{label}</label>
+    <div className="w-full min-w-0">
+      <label className={`block uppercase ${styles.label}`} htmlFor={id}>
+        {label}
+      </label>
       <form
         className={styles.searchContainer}
-        onSubmit={(e) => e.preventDefault()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit();
+        }}
       >
         <input
           className={`
             appearance-none
             block
-            w-full
-            py-3
-            pr-12
+            min-w-0
+            py-2
+            pr-2
             pl-4
             leading-tight
             focus:outline-none
@@ -38,11 +46,16 @@ const Input: React.FC<InputProps> = ({
           `}
           id={id}
           type="text"
+          placeholder={placeholder}
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="search"
           value={user}
           onChange={onChange}
-          disabled={disabled}
         />
-        <SearchButton />
+        <SearchButton loading={loading} />
       </form>
     </div>
   );

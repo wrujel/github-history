@@ -9,8 +9,10 @@
 }
 
 .searchContainer {
-  position: relative;
+  display: flex;
+  align-items: center;
   width: 100%;
+  min-height: var(--control-height);
   margin: 0;
   padding: 0;
   border-radius: 12px;
@@ -49,7 +51,7 @@
 }
 
 .inputQuery::placeholder {
-  color: rgba(139, 147, 167, 0.5);
+  color: rgba(139, 147, 167, 0.8);
 }
 
 /* native select glyph hidden; custom arrow sits on the right */

@@ -35,6 +35,18 @@ const fadeUp = {
   }),
 };
 
+const WORKSPACE_ID = "workspace";
+
+// Bring the filters to the top of the screen, with the commits below them.
+// Instant jump for reduced-motion users.
+const scrollToFilters = () => {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById(WORKSPACE_ID)?.scrollIntoView({
+    behavior: reduce ? "auto" : "smooth",
+    block: "start",
+  });
+};
+
 const Home: NextPage = () => {
   // Set while GitHub is refusing requests for its limit. "No commits found"
   // would blame the repository, so this takes its place.
@@ -73,6 +85,10 @@ const Home: NextPage = () => {
     onError,
   });
 
+  // The user whose repositories are listed. Not always the one in the username
+  // field, which changes with every key.
+  const [owner, setOwner] = useState("");
+
   // Use the useEffect hook to set some default values for the user, repo, and branch
   // and then fetch the data for the default data. This will be called only once when
   // the component is mounted.
@@ -80,72 +96,88 @@ const Home: NextPage = () => {
     const defaultUser = "wrujel";
     const defaultRepo = "github-history";
     const defaultBranch = "main";
+    setOwner(defaultUser);
     getDataCommits(defaultUser, defaultRepo, defaultBranch);
   }, []);
 
   // This code gets the user repos branches and commits
-  // This code is used to prevent multiple calls to the API
-  const debouncedGetUserRepos = useMemo(
+  const searchUser = async (name: string) => {
+    setLimitMessage("");
+    setOwner(name);
+    const foundUser = await getUserData(name);
+    const resRepo = foundUser ? await getUserRepos(name) : "";
+    // Refused, no such user, or one with no repositories: nothing more to ask
+    // for, and nothing of the previous user may stay in the controls
+    if (!resRepo) {
+      setRepos([]);
+      setRepo("");
+      setBranches([]);
+      setBranch("");
+      setCommits([]);
+      return;
+    }
+    scrollToFilters();
+    const resBranch = await getRepoBranches(name, resRepo);
+    getBranchCommits(name, resRepo, resBranch);
+  };
+
+  // This code is used to prevent multiple calls to the API while typing
+  const debouncedSearchUser = useMemo(
     () =>
-      debounce(async (user: string) => {
-        if (!validateUser(user)) return;
-        setLimitMessage("");
-        const foundUser = await getUserData(user);
-        if (foundUser) {
-          const resRepo = await getUserRepos(user);
-          // Refused, or a user with no repositories: nothing more to ask for
-          if (!resRepo) {
-            setBranches([]);
-            setBranch("");
-            setCommits([]);
-            return;
-          }
-          const resBranch = await getRepoBranches(user, resRepo);
-          getBranchCommits(user, resRepo, resBranch);
-        } else {
-          setRepos([]);
-          setBranches([]);
-          setCommits([]);
-        }
+      debounce((name: string) => {
+        if (validateUser(name, { typing: true })) searchUser(name);
       }, 500),
     [],
   );
 
-  // Incremented by every user-driven selection change; Commit uses it
-  // to tell a user-triggered list refresh apart from the initial load.
-  const [scrollToken, setScrollToken] = useState(0);
-
   // This function is used to update the user state variable
-  // whenever the input field changes. It debounces the call
-  // to getUserRepos to avoid making too many API calls.
-  const onChangeUser = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newUser = e.target.value;
-    if (newUser.startsWith(" ")) return;
+  // whenever the input field changes. The search waits for a pause
+  // in the typing to avoid making too many API calls.
+  const onChangeUser = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newUser = e.target.value.replace(/\s/g, "");
     setUser(newUser);
-    setScrollToken((t) => t + 1);
-    debouncedGetUserRepos(e.target.value);
+    debouncedSearchUser(newUser);
+  };
+
+  // Enter or the search button: search now instead of after the pause
+  const onSubmitUser = () => {
+    debouncedSearchUser.cancel();
+    if (!validateUser(user)) return;
+    // Already listed or on its way: searching again would only undo the
+    // choice of repository and branch
+    if (user === owner && (repos.length > 0 || loadingLists)) {
+      scrollToFilters();
+      return;
+    }
+    searchUser(user);
   };
 
   // This function is used to update the repo state variable
   // whenever the dropdown value changes. It also calls the
   // getRepoBranches and getBranchCommits functions to update
   const onChangeRepo = async (newOption: string) => {
+    scrollToFilters();
+    // Picked again: only ask again if the last answer never came
+    if (newOption === repo && branches.length > 0) return;
     setRepo(newOption);
     setLimitMessage("");
-    setScrollToken((t) => t + 1);
-    const res = await getRepoBranches(user, newOption);
-    getBranchCommits(user, newOption, res);
+    const res = await getRepoBranches(owner, newOption);
+    getBranchCommits(owner, newOption, res);
   };
 
   // This function is used to update the branch state variable
   // whenever the dropdown value changes. It also calls the
   // getBranchCommits function to update the commits
   const onChangeBranch = (newOption: string) => {
+    scrollToFilters();
+    if (newOption === branch && commits.length > 0) return;
     setBranch(newOption);
     setLimitMessage("");
-    setScrollToken((t) => t + 1);
-    getBranchCommits(user, repo, newOption);
+    getBranchCommits(owner, repo, newOption);
   };
+
+  const loadingLists = loadUser || loadRepo || loadData;
+  const loadingBranches = loadingLists || loadBranch;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -223,53 +255,58 @@ const Home: NextPage = () => {
             </motion.p>
           </header>
 
-          <motion.section
-            className={styles.commandBar}
-            variants={fadeUp}
-            initial="hidden"
-            animate="visible"
-            custom={0.6}
-          >
-            <div className={styles.commandBarGrid}>
-              <Input
-                id="username"
-                label="Github username"
-                user={user}
-                setUser={setUser}
-                onChange={onChangeUser}
-              />
-              <Dropdown
-                id="repos"
-                label="Repositories"
-                disabled={loadUser || loadRepo || loadData}
-                data={repos}
-                option={repo}
-                onChange={onChangeRepo}
-              />
-              <Dropdown
-                id="branches"
-                label="Branches"
-                disabled={loadUser || loadBranch || loadRepo || loadData}
-                data={branches}
-                option={branch}
-                onChange={onChangeBranch}
-              />
-            </div>
-          </motion.section>
+          <div className={styles.workspace} id={WORKSPACE_ID}>
+            <motion.section
+              className={styles.commandBar}
+              aria-label="Filters"
+              variants={fadeUp}
+              initial="hidden"
+              animate="visible"
+              custom={0.6}
+            >
+              <div className={styles.commandBarGrid}>
+                <Input
+                  id="username"
+                  label="Github username"
+                  placeholder="e.g. torvalds"
+                  loading={loadingLists}
+                  user={user}
+                  onChange={onChangeUser}
+                  onSubmit={onSubmitUser}
+                />
+                <Dropdown
+                  id="repos"
+                  label="Repositories"
+                  loading={loadingLists}
+                  data={repos}
+                  option={repo}
+                  emptyText="No repositories"
+                  searchPlaceholder="Find a repository…"
+                  onChange={onChangeRepo}
+                />
+                <Dropdown
+                  id="branches"
+                  label="Branches"
+                  loading={loadingBranches}
+                  data={branches}
+                  option={branch}
+                  emptyText="No branches"
+                  searchPlaceholder="Find a branch…"
+                  onChange={onChangeBranch}
+                />
+              </div>
+            </motion.section>
 
-          {loadCommit || loadData ? (
-            <Loader />
-          ) : (
-            <Commit
-              key={`${repo}/${branch}`}
-              commits={commits}
-              loadCommit={
-                loadUser || loadCommit || loadRepo || loadBranch || loadData
-              }
-              scrollToken={scrollToken}
-              emptyMessage={limitMessage || "No commits found"}
-            />
-          )}
+            {loadingBranches || loadCommit ? (
+              <Loader />
+            ) : (
+              <Commit
+                key={`${repo}/${branch}`}
+                commits={commits}
+                emptyMessage={limitMessage || "No commits found"}
+              />
+            )}
+          </div>
         </main>
       </div>
     </MotionConfig>

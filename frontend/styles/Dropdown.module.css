@@ -1,3 +1,8 @@
+.field {
+  width: 100%;
+  min-width: 0;
+}
+
 .label {
   display: block;
   font-family: "JetBrains Mono", ui-monospace, monospace;
@@ -19,8 +24,9 @@
   display: flex;
   align-items: center;
   width: 100%;
+  min-height: var(--control-height); /* same size with or without a value */
   margin: 0;
-  padding: 0.7rem 1rem;
+  padding: 0.5rem 1rem;
   border-radius: 12px;
   border: 1px solid var(--glass-border);
   background: rgba(7, 9, 13, 0.55);
@@ -63,6 +69,10 @@
   white-space: nowrap;
 }
 
+.triggerEmpty {
+  color: var(--text-muted);
+}
+
 .chevron {
   flex-shrink: 0;
   margin-left: 0.5rem;
@@ -91,9 +101,7 @@
   padding: 6px;
   border-radius: 14px;
   border: 1px solid rgba(124, 92, 255, 0.28);
-  background: rgba(11, 14, 19, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--ink-2); /* solid, to read the options over the commits */
   box-shadow:
     0 24px 50px -16px rgba(0, 0, 0, 0.85),
     0 0 30px -8px rgba(124, 92, 255, 0.35),
@@ -104,6 +112,7 @@
 
 /* the scrollable region lives below the fixed search row */
 .list {
+  position: relative; /* rows measure their offset from here */
   list-style: none;
   margin: 0;
   padding: 0;
@@ -148,8 +157,8 @@
     color 0.15s var(--ease-out-expo);
 }
 
-.item:hover {
-  background: rgba(124, 92, 255, 0.12);
+.itemActive {
+  background: rgba(124, 92, 255, 0.18);
   color: var(--text);
 }
 
@@ -166,15 +175,15 @@
     box-shadow 0.2s;
 }
 
-.item:hover .itemDot {
+.itemActive .itemDot {
   border-color: var(--violet);
 }
 
-.itemActive {
+.itemSelected {
   color: var(--cyan);
 }
 
-.itemActive .itemDot {
+.itemSelected .itemDot {
   background: var(--cyan);
   border-color: var(--cyan);
   box-shadow: 0 0 8px 1px rgba(62, 230, 216, 0.55);
@@ -208,7 +217,7 @@
 }
 
 .search::placeholder {
-  color: rgba(139, 147, 167, 0.5);
+  color: rgba(139, 147, 167, 0.8);
 }
 
 .search:focus {
@@ -222,4 +231,16 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+/* ---------- Touch ---------- */
+
+@media (pointer: coarse) {
+  .item {
+    padding-block: 11px;
+  }
+
+  .search {
+    font-size: 16px; /* smaller text makes iOS zoom the page on focus */
+  }
 }

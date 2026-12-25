@@ -5,6 +5,8 @@ import { lastValueFrom, map } from 'rxjs';
 
 const userUrl = 'https://api.github.com/users';
 const reposUrl = 'https://api.github.com/repos';
+// The most GitHub gives in one answer; it gives 30 unless asked
+const perPage = 'per_page=100';
 
 @Injectable()
 export class AppService {
@@ -25,7 +27,7 @@ export class AppService {
 
   getRepos(user: string): Promise<any> {
     return lastValueFrom(
-      this.http.get<any>(`${userUrl}/${user}/repos`).pipe(
+      this.http.get<any>(`${userUrl}/${user}/repos?${perPage}`).pipe(
         map((res) => res.data),
         map((repos) => ({
           repos: repos.map((repo) => {
@@ -38,7 +40,7 @@ export class AppService {
 
   getBranches(user: string, repo: string): Promise<any> {
     return lastValueFrom(
-      this.http.get<any>(`${reposUrl}/${user}/${repo}/branches`).pipe(
+      this.http.get<any>(`${reposUrl}/${user}/${repo}/branches?${perPage}`).pipe(
         map((res) => res.data),
         map((branches) => ({
           branches: branches.map((branch) => {

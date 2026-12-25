@@ -1,8 +1,8 @@
 .searchButton {
-  vertical-align: middle;
-  position: absolute;
-  inset: 0 0 0 auto;
-  padding: 0 15px;
+  flex-shrink: 0;
+  align-self: stretch;
+  padding: 0 1rem 0 0.25rem;
+  border-radius: 0 12px 12px 0;
   cursor: pointer;
   background: transparent;
   border: none;
@@ -13,6 +13,11 @@
 .icon {
   color: var(--text-muted);
   transition: color 0.22s var(--ease-out-expo), transform 0.25s var(--ease-out-expo);
+}
+
+.searchButton:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
 }
 
 .searchButton:hover .icon {

@@ -1,5 +1,5 @@
 import { toast } from "react-hot-toast";
-import { serverUrl, fetchMode, userUrl } from "../utils/constants";
+import { serverUrl, fetchMode, perPage, userUrl } from "../utils/constants";
 import { RateLimitError, fetchGithub } from "./github";
 
 interface IReposParams {
@@ -9,7 +9,7 @@ interface IReposParams {
 /**
  * Function that fetch repositories data from server
  * @param user github username
- * @returns an array with all repositories of a user
+ * @returns an array with the repositories of a user, 100 at most
  */
 export default async function getRepos(params: IReposParams) {
   try {
@@ -17,7 +17,7 @@ export default async function getRepos(params: IReposParams) {
     let repos = [];
 
     if (fetchMode === "client") {
-      repos = await fetchGithub(`${userUrl}/${user}/repos`, (data) =>
+      repos = await fetchGithub(`${userUrl}/${user}/repos?${perPage}`, (data) =>
         data.map((x: any) => x.name),
       );
     } else {
