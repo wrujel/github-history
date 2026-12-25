@@ -29,18 +29,16 @@
     "@nestjs/platform-express": "^12.7.3",
     "@nestjs/swagger": "^12.1.3",
     "axios": "^1.22.0",
-    "cors": "^2.8.6",
     "reflect-metadata": "^0.2.2",
     "rimraf": "^6.1.5",
-    "rxjs": "^7.8.2",
-    "swagger-ui-express": "^5.0.1"
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
-    "@nestjs/cli": "^12.0.15",
+    "@nestjs/cli": "^12.1.0",
     "@nestjs/schematics": "^12.0.17",
     "@nestjs/testing": "^12.7.3",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.12",
+    "@types/node": "^24.19.5",
     "@types/supertest": "^7.2.1",
     "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.76.0",
@@ -51,9 +49,6 @@
     "prettier": "^3.10.3",
     "source-map-support": "^0.5.21",
     "supertest": "^7.3.2",
-    "ts-loader": "^9.6.2",
-    "ts-node": "^10.9.2",
-    "tsconfig-paths": "4.2.0",
     "typescript": "6.0.3",
     "vitest": "^5.1.2"
   }
