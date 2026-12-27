@@ -31,7 +31,7 @@
 [![NestJS][nestjs]][nestjs-link]
 [![Swagger][swagger]][swagger-link]
 [![Axios][axios]][axios-link]
-[![Jest][jest]][jest-link]
+[![Vitest][vitest]][vitest-link]
 [![Date-fns][date-fns]][date-fns-link]
 [![React Hot Toast][react-hot-toast]][react-hot-toast-link]
 [![Vercel][vercel]][vercel-link]
@@ -67,29 +67,33 @@
 - [x] Browse repositories for any GitHub user
 - [x] View branches for a selected repository
 - [x] View commit history with author, message, and relative date
-- [x] Search GitHub users with debounced input
+- [x] Search GitHub users with debounced input, or at once with Enter or the search button
+- [x] Repository and branch dropdowns with their own search field and full keyboard control
+- [x] Filters that stay in view on wide screens while you read the commits
 - [x] Dual fetch mode: client-side (GitHub API) or server-side (NestJS backend)
+- [x] Clear message, with the time to try again, when GitHub's request limit is reached
+- [x] Results kept in the tab for five minutes, so a reload spends no requests
 - [x] Swagger API documentation at `/api/docs`
 - [x] Motion-driven UI — masked line reveals, staggered card entrances and animated dropdowns
 - [x] Scroll-linked progress indicator on the commit list
-- [x] Single `npm run dev` at the root boots the API and the client together
+- [x] Single `pnpm dev` at the root boots the API and the client together
 - [x] Responsive design with Tailwind CSS
 - [x] Toast notifications for errors and status updates
 - [x] Relative time display with date-fns
 - [x] Type-safe codebase with TypeScript
-- [x] Unit and e2e testing with Jest
+- [x] Unit and e2e tests for the API with Vitest
 
 ## Tech Stack
 
-- [Next.js 12](https://nextjs.org/)
-- [React 18](https://react.dev/)
+- [Next.js 16](https://nextjs.org/)
+- [React 19](https://react.dev/)
 - [TypeScript](https://www.typescriptlang.org/)
 - [Tailwind CSS](https://tailwindcss.com/)
 - [Framer Motion](https://motion.dev/)
 - [NestJS](https://nestjs.com/)
 - [Axios](https://axios-http.com/)
 - [Swagger](https://swagger.io/)
-- [Jest](https://jestjs.io/)
+- [Vitest](https://vitest.dev/)
 - [date-fns](https://date-fns.org/)
 - [react-hot-toast](https://react-hot-toast.com/)
 - [just-debounce-it](https://www.npmjs.com/package/just-debounce-it)
@@ -100,22 +104,22 @@
 
 ### Prerequisites
 
-- Node.js 18+
-- npm
+- Node.js 24
+- pnpm 11
 
 ### Installation
 
 ```bash
 git clone https://github.com/wrujel/github-history.git
 cd github-history
-npm install
+pnpm install
 ```
 
-Install dependencies for both workspaces:
+Install dependencies for the backend and the frontend:
 
 ```bash
-npm --prefix backend install
-npm --prefix frontend install
+pnpm --dir backend install
+pnpm --dir frontend install
 ```
 
 ### Running locally
@@ -123,14 +127,14 @@ npm --prefix frontend install
 From the repository root, start the backend and the frontend together:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 Or run them separately:
 
 ```bash
-npm --prefix backend run start:dev
-npm --prefix frontend run dev
+pnpm dev:backend
+pnpm dev:frontend
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
@@ -141,23 +145,24 @@ The backend API runs on [http://localhost:8080](http://localhost:8080).
 Frontend:
 
 ```bash
-npm --prefix frontend run build
+pnpm --dir frontend build
 ```
 
 Backend:
 
 ```bash
-npm --prefix backend run build
+pnpm --dir backend build
 ```
 
-| Command                             | Action                                   |
-| :---------------------------------- | :--------------------------------------- |
-| `npm run dev`                       | Runs backend and frontend concurrently   |
-| `npm run dev:backend`               | Starts only the NestJS API in watch mode |
-| `npm run dev:frontend`              | Starts only the Next.js dev server       |
-| `npm --prefix backend run test`     | Runs the backend unit tests              |
-| `npm --prefix backend run test:e2e` | Runs the backend e2e suite               |
-| `npm --prefix frontend run lint`    | Lints the frontend                       |
+| Command                       | Action                                     |
+| :---------------------------- | :----------------------------------------- |
+| `pnpm dev`                    | Runs backend and frontend concurrently     |
+| `pnpm dev:backend`            | Starts only the NestJS API in watch mode   |
+| `pnpm dev:frontend`           | Starts only the Next.js dev server         |
+| `pnpm --dir backend test`     | Runs the backend unit tests                |
+| `pnpm --dir backend test:e2e` | Runs the backend e2e suite                 |
+| `pnpm --dir backend test:cov` | Runs the unit tests with a coverage report |
+| `pnpm --dir frontend lint`    | Lints the frontend                         |
 
 ## Environment Variables
 
@@ -184,7 +189,8 @@ To run this project, you will need to add the following environment variables to
 │   ├── test/
 │   ├── nest-cli.json
 │   ├── package.json
-│   └── tsconfig.json
+│   ├── tsconfig.json
+│   └── vitest.config.ts
 ├── frontend/
 │   ├── components/
 │   │   ├── inputs/
@@ -254,7 +260,7 @@ This project is licensed under the [MIT License](LICENSE).
 [nestjs]: https://img.shields.io/badge/NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white
 [swagger]: https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black
 [axios]: https://img.shields.io/badge/Axios-671ddf?style=for-the-badge&logo=axios&logoColor=white
-[jest]: https://img.shields.io/badge/Jest-C21325?style=for-the-badge&logo=jest&logoColor=white
+[vitest]: https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white
 [date-fns]: https://img.shields.io/badge/Date--fns-F7841B?style=for-the-badge&logo=date-fns&logoColor=white
 [react-hot-toast]: https://img.shields.io/badge/React--Hot--Toast-2A2A2A?style=for-the-badge&logo=npm&logoColor=white
 [vercel]: https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white
@@ -269,7 +275,7 @@ This project is licensed under the [MIT License](LICENSE).
 [nestjs-link]: https://nestjs.com/
 [swagger-link]: https://swagger.io/
 [axios-link]: https://axios-http.com/
-[jest-link]: https://jestjs.io/
+[vitest-link]: https://vitest.dev/
 [date-fns-link]: https://date-fns.org/
 [react-hot-toast-link]: https://react-hot-toast.com/
 [vercel-link]: https://vercel.com/
